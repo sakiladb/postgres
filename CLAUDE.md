@@ -163,12 +163,19 @@ be derived from a tag ("which major is currently newest"). The version step fetc
 at run time (`gh api …/contents/.github/workflows/docker-publish.yml?ref=<default branch>`), sets an
 `is_latest` output that the metadata step keys on, and fails the release if the value can't be read.
 
-It deliberately does not trust the tagged commit's own copy of `LATEST_MAJOR`: re-running an old
-release run (or tagging an old commit) uses that commit's workflow, which still names itself as
-newest, and would otherwise move `latest` backwards. So **tag-push order and re-runs are both
-irrelevant**, and republishing an old version can never steal `latest`. Corollary: the
-`LATEST_MAJOR` bump must be **on `master` before** the new tag is pushed (the recipe below does
-this), or that release won't get `latest`.
+It deliberately does not trust the tagged commit's own copy of `LATEST_MAJOR`, which goes stale as
+soon as a newer major is released. So for any release whose tagged commit includes this workflow,
+**tag-push order and re-runs are irrelevant**: `latest` follows `master`, and republishing an older
+major can't steal it. Corollary: the `LATEST_MAJOR` bump must be **on `master` before** the new tag
+is pushed (the recipe below does this), or that release won't get `latest`.
+
+The protection lives in the workflow file, and a tag push or re-run always executes the workflow
+*as of the tagged commit*. So **release tags must point at a commit that includes this workflow**
+(normally `master` HEAD). A new tag on an older commit runs that commit's old workflow, which takes
+`latest` from its own `LATEST_MAJOR`, and is not protected. To republish an old major, tag from
+`master`, never from the old release's commit. Release runs from before this change are the same
+case, but GitHub only allows a re-run within 30 days of the original run, and the last of them ran
+on 2026-07-01, so they can no longer be re-run.
 
 ### Recipe: release a new major version (e.g. Postgres 19)
 
@@ -192,7 +199,9 @@ automatically, because `latest` now keys off `LATEST_MAJOR`. Step order matters:
 
 No branch needed — just tag `master`. `vN.0.0` already exists, so bump to the next **unused** patch
 (`git tag -l 'v14.*'` first — e.g. Postgres 9 already has both `v9.0.0` and `v9.0.1`, so its next
-rebuild is `v9.0.2`).
+rebuild is `v9.0.2`). The tag **must** go on `master` HEAD, not on the old release's commit: a tag
+on a commit that predates the `master` `LATEST_MAJOR` lookup runs the old workflow and can move
+`latest` (see [The `latest` tag](#the-latest-tag)).
 
 ```bash
 git switch master && git pull
@@ -227,7 +236,8 @@ publish gate, `latest` gating against the default branch's `LATEST_MAJOR`, multi
 cosign signing — is identical everywhere and should be copied as-is. Two properties must survive any
 port: a manual run never publishes (even against a tag ref, and a release ignores the version
 input), and `latest` is decided from the default branch at run time, never from the tagged commit.
-Everything below is per-engine and must be adapted, not blind-copied:
+Both hold only for tags on a commit that includes the ported workflow, so release tags must always
+be cut from the default branch's HEAD, never from an older commit. Everything below is per-engine and must be adapted, not blind-copied:
 
 - **Identity.** Image name, default port (`5432`), engine name, the `sq` driver-guide link, and the
   lineage sentence. Note `sakiladb/mysql` is the *origin* of the family, **not** a jOOQ Postgres
