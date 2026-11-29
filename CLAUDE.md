@@ -153,6 +153,9 @@ gh attestation verify oci://ghcr.io/sakiladb/postgres:18 --repo sakiladb/postgre
 
 The release also syncs this README to the Docker Hub repository description (`peter-evans/dockerhub-description`,
 `continue-on-error`, full-description only; GHCR renders the linked repo README automatically).
+`.github/workflows/dockerhub-description.yml` also syncs `README.md` to the Docker Hub description
+whenever it changes on `master` (or on a manual run from `master`), so a README fix doesn't wait for
+the next release. It publishes only the description, never an image.
 
 ### The `latest` tag
 
