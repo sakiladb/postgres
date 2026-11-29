@@ -62,6 +62,9 @@ there is no initialization cost at container start. The base-image version is pa
 1. **`dumper` stage** — `FROM postgres:${PG_VERSION}-alpine`, copies the four SQL files into
    `/docker-entrypoint-initdb.d/`, neuters the entrypoint's `exec "$@"` (so the server doesn't stay
    running), then runs the entrypoint once to initialize the database into `$PGDATA` (`/data`).
+   A final **assert step** restarts Postgres on that finished data dir and fails the build unless
+   it holds exactly 16 tables + 7 views, with 200 `actor` rows and 1000 `film_text` rows. It runs
+   once per platform and per major, so a broken or empty load can't be published.
 2. **final stage** — `FROM postgres:${PG_VERSION}-alpine` again, copies the populated `/data` from
    the dumper stage. The published image ships with Sakila already loaded.
 
