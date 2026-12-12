@@ -118,6 +118,13 @@ the sole source of truth for what gets built — there are **no per-version bran
 - The tag produces the Docker tag **`{{major}}`** (`v14.0.1` → `14`), built multi-arch
   (`linux/amd64,linux/arm64`), pushed to **both Docker Hub and GHCR**, and **cosign-signed**.
 
+A release also **creates the GitHub Release** for its tag: a separate `release` job (the only job
+with `contents: write`) runs after the build job succeeds. The body names the published image tags,
+the digest and the PostgreSQL version, followed by GitHub's generated notes. It gets the "Latest"
+badge only when the image got the `latest` tag (`is_latest`), and passes `--latest=false` otherwise.
+A re-run updates the existing Release instead of failing. If the job fails the run goes red, but the
+image is already published: re-run the failed job.
+
 ### Attestations (provenance + SBOM)
 
 Beyond the cosign signature, each release attaches two supply-chain attestations to the published
@@ -238,8 +245,8 @@ After any release:
 
 This repo (README + CLAUDE.md + `Dockerfile` + workflow) is the reference template for the family.
 The **release machinery** — the tag-driven workflow, the single `IS_RELEASE` (push-of-a-tag)
-publish gate, `latest` gating against the default branch's `LATEST_MAJOR`, multi-registry push, and
-cosign signing — is identical everywhere and should be copied as-is. Two properties must survive any
+publish gate, `latest` gating against the default branch's `LATEST_MAJOR`, multi-registry push,
+cosign signing, and the `release` job that creates the GitHub Release — is identical everywhere and should be copied as-is. Two properties must survive any
 port: a manual run never publishes (even against a tag ref, and a release ignores the version
 input), and `latest` is decided from the default branch at run time, never from the tagged commit.
 Both hold only for tags on a commit that includes the ported workflow, so release tags must always
