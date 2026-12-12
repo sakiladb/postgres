@@ -75,7 +75,6 @@ jobs:
       id-token: write
       # Lets the attest-build-provenance steps write SLSA provenance.
       attestations: write
-
     # Handed to the `release` job, which creates the GitHub Release.
     outputs:
       is_release: ${{ env.IS_RELEASE }}
@@ -83,6 +82,7 @@ jobs:
       db_version: ${{ steps.pgver.outputs.major }}
       tags: ${{ steps.meta.outputs.tags }}
       digest: ${{ steps.build-and-push.outputs.digest }}
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -340,8 +340,9 @@ jobs:
   # only after the build job succeeded.
   #
   # The "Latest" badge follows the image's `latest` tag: is_latest from the
-  # "Determine PostgreSQL major version" step. Every other release passes --latest=false,
-  # so a release of an older version can't take "Latest" from the newest.
+  # "Determine PostgreSQL major version" step. Every other release passes
+  # --latest=false, so a release of an older version can't take "Latest" from
+  # the newest.
   release:
     needs: build
     if: ${{ needs.build.outputs.is_release == 'true' }}
